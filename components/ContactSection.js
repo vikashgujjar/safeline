@@ -11,6 +11,7 @@ const ContactSection = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    mobile: '',
     subject: '',
     message: '',
   });
@@ -36,6 +37,11 @@ const ContactSection = () => {
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Invalid email';
     }
+    if (!formData.mobile.trim()) {
+      newErrors.mobile = 'Mobile number is required';
+    } else if (!/^[0-9]{10}$/.test(formData.mobile.trim())) {
+      newErrors.mobile = 'Enter a valid 10-digit mobile number';
+    }
     if (!formData.message.trim()) newErrors.message = 'Message is required';
 
     setErrors(newErrors);
@@ -60,13 +66,14 @@ const ContactSection = () => {
     const message = formatWhatsAppMessage('Contact Page Form', {
       Name: formData.name,
       Email: formData.email,
+      Mobile: formData.mobile,
       Subject: formData.subject,
       Message: formData.message,
     });
     window.open(buildWhatsAppLink(message), '_blank', 'noopener,noreferrer');
 
     router.push('/thank-you');
-    setFormData({ name: '', email: '', subject: '', message: '' });
+    setFormData({ name: '', email: '', mobile: '', subject: '', message: '' });
     setLoader(false);
   };
 
@@ -119,7 +126,21 @@ const ContactSection = () => {
                       />
                     </div>
                   </div>
-                  <div className="col-12">
+                  <div className="col-md-6">
+                    <div className="form-group mb-4">
+                      <label className="small fw-bold text-navy text-uppercase tracking-widest mb-2 d-block">Mobile Number</label>
+                      <input
+                        type="tel"
+                        name="mobile"
+                        className="form-control mp-form-control"
+                        placeholder="e.g. 9876543210"
+                        value={formData.mobile}
+                        onChange={handleChange}
+                        style={errors.mobile ? { borderColor: 'red' } : {}}
+                      />
+                    </div>
+                  </div>
+                  <div className="col-md-6">
                     <div className="form-group mb-4">
                       <label className="small fw-bold text-navy text-uppercase tracking-widest mb-2 d-block">Subject</label>
                       <input
@@ -147,7 +168,7 @@ const ContactSection = () => {
                     </div>
                   </div>
                   <div className="col-12">
-                    <button type="submit" disabled={loader} className="mp-hbtn py-4 h5 mb-0 text-uppercase tracking-widest text-white border-0 w-100">
+                    <button type="submit" disabled={loader} className="mp-hbtn py-4 h5 mb-0 text-uppercase tracking-widest text-white text-center flex items-center justify-content-center border-0 w-100">
                       {loader ? 'Sending...' : <>Send Message <i className="fa-solid fa-paper-plane ms-2"></i></>}
                     </button>
                   </div>
@@ -157,8 +178,7 @@ const ContactSection = () => {
           </div>
 
           {/* Contact Info */}
-          <div className="col-lg-4 sr vis d3">
-            <div className="d-flex flex-column gap-4 h-100">
+          <div className="col-lg-4 sr vis d3 sticky top-0">
               {/* Address Card */}
               <div className="mp-glass-card p-5 rounded-5 border-0 shadow-lg bg-navy text-white flex-grow-1">
                 <h4 className="h4 fw-black text-uppercase tracking-1 mb-5 border-bottom border-white-10 pb-3">Contact Details</h4>
@@ -196,7 +216,7 @@ const ContactSection = () => {
                 </div>
               </div>
 
-              {/* Social Connect */}
+              {/* Social Connect 
               <div className="mp-glass-card p-5 rounded-5 border-0 shadow-lg bg-light">
                 <h4 className="h5 fw-black text-navy text-uppercase tracking-1 mb-4">Follow Our Journey</h4>
                 <div className="d-flex gap-3">
@@ -210,8 +230,7 @@ const ContactSection = () => {
                     <i className="fa-brands fa-instagram"></i>
                   </a>
                 </div>
-              </div>
-            </div>
+              </div>*/}
           </div>
         </div>
 
