@@ -1,11 +1,9 @@
 'use client';
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
-import { buildWhatsAppLink, formatWhatsAppMessage } from '@/lib/site';
+import { COMPANY_NAME } from '@/lib/site';
 
 const VehicleQuoteForm = () => {
-  const router = useRouter();
   const [loader, setLoader] = useState(false);
   const [errors, setErrors] = useState({});
   const [formData, setFormData] = useState({
@@ -41,7 +39,7 @@ const VehicleQuoteForm = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) {
@@ -56,26 +54,48 @@ const VehicleQuoteForm = () => {
 
     setLoader(true);
 
-    const message = formatWhatsAppMessage('Vehicle Transportation Quote', {
-      Name: formData.name,
-      Phone: formData.phone,
-      'Vehicle Type': formData.vehicleType,
-      'Pickup City': formData.pickupCity,
-      'Drop City': formData.dropCity,
-      'Preferred Date': formData.preferredDate,
-    });
-    window.open(buildWhatsAppLink(message), '_blank', 'noopener,noreferrer');
+    const form = e.currentTarget;
+    const formDataEntries = new FormData(form);
+    const data = Object.fromEntries(formDataEntries.entries());
 
-    router.push('/thank-you');
-    setFormData({
-      name: '',
-      phone: '',
-      vehicleType: '',
-      pickupCity: '',
-      dropCity: '',
-      preferredDate: '',
-    });
-    setLoader(false);
+    const payload = {
+      company: COMPANY_NAME,
+      company_name: COMPANY_NAME,
+      name: data.name || '',
+      phone: data.phone || '',
+      email: 'N/A',
+      serviceType: data.vehicleType || 'Vehicle Transportation Quote',
+      message: `Vehicle Type: ${data.vehicleType || ''}\nPickup City: ${data.pickupCity || ''}\nDrop City: ${data.dropCity || ''}\nPreferred Date: ${data.preferredDate || ''}`,
+      mail_to: 'bhrigugujjar@gmail.com',
+    };
+
+    try {
+      const response = await fetch('https://mail.futuretouch.org/api/send-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        form.reset();
+        setFormData({
+          name: '',
+          phone: '',
+          vehicleType: '',
+          pickupCity: '',
+          dropCity: '',
+          preferredDate: '',
+        });
+        window.location.href = '/thank-you';
+      } else {
+        Swal.fire('Error', 'Failed to send message. Please try again.', 'error');
+      }
+    } catch (error) {
+      console.error(error);
+      Swal.fire('Error', 'Something went wrong!', 'error');
+    } finally {
+      setLoader(false);
+    }
   };
 
   return (

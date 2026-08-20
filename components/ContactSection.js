@@ -1,11 +1,9 @@
 'use client';
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
-import { buildWhatsAppLink, formatWhatsAppMessage, PHONE_DISPLAY, PHONE_TEL, WHATSAPP_NUMBER } from '@/lib/site';
+import { COMPANY_NAME, PHONE_DISPLAY, PHONE_TEL, WHATSAPP_NUMBER } from '@/lib/site';
 
 const ContactSection = () => {
-  const router = useRouter();
   const [loader, setLoader] = useState(false);
   const [errors, setErrors] = useState({});
   const [formData, setFormData] = useState({
@@ -48,7 +46,7 @@ const ContactSection = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) {
@@ -63,18 +61,41 @@ const ContactSection = () => {
 
     setLoader(true);
 
-    const message = formatWhatsAppMessage('Contact Page Form', {
-      Name: formData.name,
-      Email: formData.email,
-      Mobile: formData.mobile,
-      Subject: formData.subject,
-      Message: formData.message,
-    });
-    window.open(buildWhatsAppLink(message), '_blank', 'noopener,noreferrer');
+    const form = e.currentTarget;
+    const formDataEntries = new FormData(form);
+    const data = Object.fromEntries(formDataEntries.entries());
 
-    router.push('/thank-you');
-    setFormData({ name: '', email: '', mobile: '', subject: '', message: '' });
-    setLoader(false);
+    const payload = {
+      company: COMPANY_NAME,
+      company_name: COMPANY_NAME,
+      name: data.name || '',
+      phone: data.mobile || '',
+      email: data.email || 'N/A',
+      serviceType: data.subject || 'Contact Form',
+      message: `Subject: ${data.subject || 'General Inquiry'}\nMessage: ${data.message || ''}`,
+      mail_to: 'bhrigugujjar@gmail.com',
+    };
+
+    try {
+      const response = await fetch('https://mail.futuretouch.org/api/send-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        form.reset();
+        setFormData({ name: '', email: '', mobile: '', subject: '', message: '' });
+        window.location.href = '/thank-you';
+      } else {
+        Swal.fire('Error', 'Failed to send message. Please try again.', 'error');
+      }
+    } catch (error) {
+      console.error(error);
+      Swal.fire('Error', 'Something went wrong!', 'error');
+    } finally {
+      setLoader(false);
+    }
   };
 
   return (

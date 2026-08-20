@@ -1,8 +1,7 @@
 'use client';
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
-import { buildWhatsAppLink, formatWhatsAppMessage } from '@/lib/site';
+import { COMPANY_NAME } from '@/lib/site';
 
 const HeroQuoteForm = ({
   title = "Get A Quote",
@@ -10,7 +9,6 @@ const HeroQuoteForm = ({
   icon = "fa-truck-moving",
   moveType = "General Quote Request"
 }) => {
-  const router = useRouter();
   const [loader, setLoader] = useState(false);
   const [errors, setErrors] = useState({});
   const [formData, setFormData] = useState({
@@ -47,7 +45,7 @@ const HeroQuoteForm = ({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) {
@@ -62,26 +60,48 @@ const HeroQuoteForm = ({
 
     setLoader(true);
 
-    const message = formatWhatsAppMessage(moveType, {
-      Name: formData.name,
-      Phone: formData.phone,
-      'Shifting Type': formData.shiftingType,
-      'From City': formData.fromCity,
-      'To City': formData.toCity,
-      Date: formData.date,
-    });
-    window.open(buildWhatsAppLink(message), '_blank', 'noopener,noreferrer');
+    const form = e.currentTarget;
+    const formDataEntries = new FormData(form);
+    const data = Object.fromEntries(formDataEntries.entries());
 
-    router.push('/thank-you');
-    setFormData({
-      name: '',
-      phone: '',
-      shiftingType: '',
-      fromCity: '',
-      toCity: '',
-      date: '',
-    });
-    setLoader(false);
+    const payload = {
+      company: COMPANY_NAME,
+      company_name: COMPANY_NAME,
+      name: data.name || '',
+      phone: data.phone || '',
+      email: 'N/A',
+      serviceType: data.shiftingType || moveType,
+      message: `Moving From: ${data.fromCity || ''}\nMoving To: ${data.toCity || ''}\nPreferred Date: ${data.date || ''}\nAdditional Details: ${data.shiftingType || ''}`,
+      mail_to: 'bhrigugujjar@gmail.com',
+    };
+
+    try {
+      const response = await fetch('https://mail.futuretouch.org/api/send-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        form.reset();
+        setFormData({
+          name: '',
+          phone: '',
+          shiftingType: '',
+          fromCity: '',
+          toCity: '',
+          date: '',
+        });
+        window.location.href = '/thank-you';
+      } else {
+        Swal.fire('Error', 'Failed to send message. Please try again.', 'error');
+      }
+    } catch (error) {
+      console.error(error);
+      Swal.fire('Error', 'Something went wrong!', 'error');
+    } finally {
+      setLoader(false);
+    }
   };
 
   const handleDateClick = (e) => {
